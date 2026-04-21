@@ -1,0 +1,175 @@
+#include "model.h"
+#include <QJsonDocument>
+#include <QFile>
+
+// TODO: Get rid of placeholder initializer list for sprite.
+Model::Model(QObject *parent)
+    : QObject{parent}, sprite(Sprite(100, 100))
+{
+<<<<<<< HEAD
+    createNewSprite(32, 32);
+=======
+    createNewSprite(32,32);
+>>>>>>> 9fc3888dd09486240f264abd1388576de1201610
+}
+
+void Model::displayAnimationFrame(int index)
+{
+    if (index < 0 || (size_t)index >= sprite.frameCount())
+        return;
+
+    emit animationFrameChanged(*sprite.getFrame(index));
+}
+
+void Model::createNewSprite(int width, int height)
+{
+    sprite = Sprite(width, height);
+}
+
+void Model::editPixel(int mouseX, int mouseY)
+{
+    if(!sprite.getFrame(currentFrameIndex)->valid(mouseX, mouseY)){
+        return;
+    }
+
+    switch(activeTool){
+    case Draw:
+        toolsManager.draw(*sprite.getFrame(currentFrameIndex), mouseX, mouseY, currentColor);
+        break;
+    case Erase:
+        toolsManager.erase(*sprite.getFrame(currentFrameIndex), mouseX, mouseY);
+        break;
+    case EyeDropper:
+    {
+        QColor pixelColor = toolsManager.eyeDropper(*sprite.getFrame(currentFrameIndex), mouseX, mouseY);
+        // Do not update current color if pixel is fully transparent
+        if(pixelColor.alpha() != 0)
+        {
+            currentColor = pixelColor;
+            emit currentColorUpdated(currentColor);
+        }
+        break;
+    }
+    case BucketFill:
+        toolsManager.bucketFill(*sprite.getFrame(currentFrameIndex), mouseX, mouseY, currentColor);
+        break;
+    }
+    emit canvasChanged(*sprite.getFrame(currentFrameIndex));
+}
+
+void Model::selectTool(int toolID){
+    switch(toolID){
+    case 1:
+        activeTool = Draw;
+        break;
+    case 2:
+        activeTool = Erase;
+        break;
+    case 3:
+        activeTool = EyeDropper;
+        break;
+    case 4:
+        activeTool = BucketFill;
+        break;
+    }
+}
+
+void Model::setCurrentFrame(int frameIndex)
+{
+    if (frameIndex < 0 || (size_t)frameIndex >= sprite.frameCount())
+        return;
+
+    currentFrameIndex = frameIndex;
+
+    updateOnionFrames();
+
+    emit canvasChanged(*sprite.getFrame(currentFrameIndex));
+}
+
+void Model::addFrame()
+{
+    if (sprite.frameCount() == sprite.getMaxFrames()) return; // do nothing if we've already added maxFrames
+
+    QImage* currentFrame = sprite.getFrame(currentFrameIndex);
+    sprite.addFrame(currentFrame);
+
+    // Set the current frame to the added frame
+    if ((size_t)currentFrameIndex >= sprite.frameCount())
+        setCurrentFrame(0);
+    else {setCurrentFrame(currentFrameIndex + 1);}
+
+    emit framesUpdated(sprite.getFrames(), (sprite.frameCount() == sprite.getMaxFrames()), false); // hard false because we will never hit min after adding
+}
+
+void Model::removeFrame()
+{
+    if(sprite.frameCount() <= 1) return; // Don't remove if we're on the last frame
+
+    QImage* currentFrame = sprite.getFrame(currentFrameIndex);
+    sprite.removeFrame(currentFrame);
+
+    // Set the current frame to the previous frame if we removed the last one
+    if ((size_t)currentFrameIndex >= sprite.frameCount())
+        setCurrentFrame(sprite.frameCount() - 1);
+    else
+        setCurrentFrame(currentFrameIndex);
+
+    emit framesUpdated(sprite.getFrames(), false, sprite.frameCount() <= 1);
+}
+
+void Model::setCurrentColor(QColor color)
+{
+    currentColor = color;
+}
+
+void Model::setFps(int fps)
+{
+}
+
+void Model::saveFile(QString fileName)
+{
+    QJsonObject spriteJSONObject = sprite.serialize();
+    QJsonDocument JSONDoc(spriteJSONObject);
+
+    // write json to file
+    QFile file(fileName);
+    if(file.open(QIODevice::WriteOnly | QIODevice::Text)){
+        file.write(JSONDoc.toJson(QJsonDocument::Indented));
+        file.close();
+    }
+}
+
+void Model::loadFile(QString filePath)
+{
+}
+
+void Model::toggleOnionLayering()
+{
+    onionLayeringEnabled = !onionLayeringEnabled;
+
+    updateOnionFrames();
+}
+
+void Model::refreshFrames()
+{
+    emit framesUpdated(sprite.getFrames(), sprite.frameCount() == sprite.getMaxFrames(), sprite.frameCount() <= 1);
+}
+
+void Model::updateOnionFrames()
+{
+    int frameCount = sprite.frameCount();
+
+    prevFrame = QImage();
+    nextFrame = QImage();
+
+    if (onionLayeringEnabled && frameCount > 1)
+    {
+        int prevIndex = (currentFrameIndex - 1 + frameCount) % frameCount;
+        int nextIndex = (currentFrameIndex + 1) % frameCount;
+
+        prevFrame = *sprite.getFrame(prevIndex);
+        nextFrame = *sprite.getFrame(nextIndex);
+    }
+
+    emit onionFramesDisplayed(prevFrame, nextFrame);
+}

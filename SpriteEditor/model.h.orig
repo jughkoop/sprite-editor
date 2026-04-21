@@ -1,0 +1,130 @@
+#ifndef MODEL_H
+#define MODEL_H
+
+#include "canvasmanager.h"
+#include "sprite.h"
+#include "tools.h"
+#include <QColor>
+#include <QImage>
+#include <QObject>
+#include <QString>
+#include <QStack>
+#include <QTimer>
+
+class Model : public QObject
+{
+    Q_OBJECT
+
+private:
+
+    enum Tool {
+        Draw,
+        Erase,
+        EyeDropper,
+        BucketFill
+    };
+    /// \brief
+    Sprite sprite;
+    /// \brief
+    CanvasManager canvasManager;
+    /// \brief
+    Tools toolsManager;
+    /// \brief
+    Tool activeTool = Draw;
+    /// \brief
+    QColor currentColor = Qt::black;
+    /// \brief
+    int fps;
+    /// \brief
+    QTimer timer;
+    /// \brief
+    bool onionLayeringEnabled = false;
+    /// \brief
+    int currentFrameIndex = 0;
+    /// \brief
+    QImage prevFrame;
+    /// \brief
+    QImage nextFrame;
+    /// \brief
+    void updateOnionFrames();
+public:
+    /// \brief
+    /// \param parent
+    explicit Model(QObject *parent = nullptr);
+
+    /// \brief
+    /// \param index
+    void displayAnimationFrame(int index);
+
+public slots:
+    /// \brief
+    /// \param width
+    /// \param height
+    void createNewSprite(int width, int height);
+
+    /// \brief
+    /// \param mouseX
+    /// \param mouseY
+    void editPixel(int mouseX, int mouseY);
+
+    /// \brief
+    /// \param toolID
+    void selectTool(int toolID);
+
+    /// \brief
+    /// \param frameIndex
+    void setCurrentFrame(int frameIndex);
+
+    /// \brief
+    void addFrame();
+
+    /// \brief
+    void removeFrame();
+
+    /// \brief
+    void setCurrentColor(QColor color);
+
+    /// \brief
+    /// \param fps
+    void setFps(int fps);
+
+    /// \brief
+    /// \param fileName
+    void saveFile(QString fileName);
+
+    /// \brief
+    /// \param filePath
+    void loadFile(QString filePath);
+
+    /// \brief
+    void toggleOnionLayering();
+
+    /// \brief Emits framesUpdated with the current frame list
+    void refreshFrames();
+
+signals:
+    /// \brief
+    /// \param image
+    void canvasChanged(QImage image);
+
+    /// \brief
+    /// \param image
+    void animationFrameChanged(QImage image);
+
+    /// \brief
+    /// \param previous
+    /// \param next
+    void onionFramesDisplayed(QImage previous, QImage next);
+
+<<<<<<< HEAD
+    /// \brief currentColorUpdated
+    /// \param color
+    void currentColorUpdated(QColor color);
+=======
+    /// \brief signal to alert view to update frame preview area
+    /// \param list of frames for the view to update the frame preview area with
+    void framesUpdated(std::vector<QImage> frames, bool maxFramesReached, bool minFramesReached);
+>>>>>>> 9fc3888dd09486240f264abd1388576de1201610
+};
+
+#endif // MODEL_H

@@ -1,0 +1,12 @@
+release/canvaswidget.o
+release/main.o
+release/mainwindow.o
+release/model.o
+release/previewpane.o
+release/sprite.o
+release/tools.o
+release/qrc_icons.o
+release/moc_canvaswidget.o
+release/moc_mainwindow.o
+release/moc_model.o
+release/moc_previewpane.o

@@ -1,0 +1,164 @@
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
+#include <QLayout>
+
+#include <QCheckBox>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QPixmap>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+MainWindow::MainWindow(Model *model, QWidget *parent)
+    : QMainWindow(parent)
+    , model(model)
+    , ui(new Ui::MainWindow)
+{
+    ui->setupUi(this);
+    setupColorDialog();
+    makeConnections();
+    emit currentFrameChanged(0);
+}
+
+MainWindow::~MainWindow()
+{
+    delete ui;
+}
+
+void MainWindow::makeConnections()
+{
+    connect(this, &MainWindow::pixelClicked, model, &Model::editPixel);
+<<<<<<< HEAD
+=======
+    connect(this, &MainWindow::spriteCreated, model, &Model::createNewSprite);
+    connect(model, &Model::canvasChanged, this, &MainWindow::changeCanvas);
+>>>>>>> 9fc3888dd09486240f264abd1388576de1201610
+    connect(this, &MainWindow::currentFrameChanged, model, &Model::setCurrentFrame);
+    connect(colorMenu, &QColorDialog::currentColorChanged, model, &Model::setCurrentColor);
+    connect(ui->canvasWidget, &CanvasWidget::pixelClicked, this, &MainWindow::pixelClicked);
+    connect(ui->actionSave, &QAction::triggered, this,
+        [this]{ model->saveFile(QFileDialog::getSaveFileName(this, tr("Save File"), "",
+                tr("Sprite Files (*.ssp)"))); });
+    //TODO: connect load
+    connect(ui->actionCreate_View, &QAction::triggered, this, [this] {
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Create View"));
+
+        auto *mainLayout = new QVBoxLayout(&dialog);
+        auto *formLayout = new QFormLayout();
+
+        auto *widthInput = new QSpinBox(&dialog);
+        widthInput->setRange(1, 128);
+        widthInput->setValue(32);
+
+        auto *heightInput = new QSpinBox(&dialog);
+        heightInput->setRange(1, 128);
+        heightInput->setValue(32);
+
+        formLayout->addRow(tr("Width:"), widthInput);
+        formLayout->addRow(tr("Height:"), heightInput);
+        mainLayout->addLayout(formLayout);
+
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        mainLayout->addWidget(buttons);
+
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+        if (dialog.exec() == QDialog::Accepted) {
+            emit spriteCreated(std::min(widthInput->value(), 128), std::min(heightInput->value(), 128));
+            emit currentFrameChanged(0);
+        }
+    });
+    connect(ui->Draw, &QPushButton::clicked, model, [this]{model->selectTool(1);});
+    connect(ui->Erase, &QPushButton::clicked, model, [this]{model->selectTool(2);});
+    connect(ui->EyeDropper, &QPushButton::clicked, model, [this]{model->selectTool(3);});
+    connect(ui->Fill, &QPushButton::clicked, model, [this]{model->selectTool(4);});
+
+    connect(model, &Model::onionFramesDisplayed, this, &MainWindow::displayOnionImages);
+    connect(model, &Model::animationFrameChanged, this, &MainWindow::displayAnimationFrame);
+<<<<<<< HEAD
+    connect(model, &Model::canvasChanged, this, &MainWindow::changeCanvas);
+    connect(model, &Model::currentColorUpdated, this, &MainWindow::setCurrentColor);
+}
+
+void MainWindow::setupColorDialog()
+{
+    colorMenu = new QColorDialog(this);
+    colorMenu->setWindowFlags(Qt::Widget);
+    colorMenu->setOption(QColorDialog::ShowAlphaChannel, true);
+    colorMenu->setOption(QColorDialog::NoEyeDropperButton, true);
+    colorMenu->setOption(QColorDialog::NoButtons, true);
+    colorMenu->move(-230, 30);
+    colorMenu->setCurrentColor(QColor(0, 0, 0));
+    colorMenu->show();
+=======
+    connect(ui->previewPane, &PreviewPane::nextFrameRequested, model, &Model::displayAnimationFrame);
+    connect(ui->addFrame, &QPushButton::clicked, model, &Model::addFrame);
+    connect(ui->deleteFrame, &QPushButton::clicked, model, &Model::removeFrame);
+    connect(model, &Model::framesUpdated, this, &MainWindow::updateFrames);
+    connect(ui->checkBox, &QCheckBox::checkStateChanged, model, &Model::toggleOnionLayering);
+    model->refreshFrames();
+>>>>>>> 9fc3888dd09486240f264abd1388576de1201610
+}
+
+void MainWindow::setCurrentColor(QColor color)
+{
+    colorMenu->setCurrentColor(color);
+}
+
+void MainWindow::changeCanvas(QImage image)
+{
+    ui->canvasWidget->setImage(image);
+}
+
+void MainWindow::displayAnimationFrame(QImage image)
+{
+<<<<<<< HEAD
+    //ui->previewPane->setAnimationFrame(image);
+=======
+    ui->previewPane->setAnimationFrame(image);
+>>>>>>> 9fc3888dd09486240f264abd1388576de1201610
+}
+
+void MainWindow::displayOnionImages(QImage previous, QImage next)
+{
+    ui->canvasWidget->setOnionImages(previous, next);
+}
+
+void MainWindow::updateFrames(std::vector<QImage> frames, bool maxFramesReached, bool minFramesReached)
+{
+    QWidget* container = ui->scrollAreaWidgetContents;
+
+    // Remove all existing children
+    if (QLayout* old = container->layout()) {
+        QLayoutItem* item;
+        while ((item = old->takeAt(0)) != nullptr) {
+            delete item->widget();
+            delete item;
+        }
+        delete old;
+    }
+
+    QHBoxLayout* layout = new QHBoxLayout(container);
+    layout->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(4);
+
+    for (int i = 0; i < (int)frames.size(); i++) {
+        QPushButton* btn = new QPushButton(container);
+        btn->setFixedSize(72, 72);
+        btn->setFlat(true);
+        //https://doc.qt.io/qt-6/qpixmap.html#fromImage very helpful resource on how to do this conversion.
+        QPixmap pixmap = QPixmap::fromImage(frames[i]).scaled(68, 68, Qt::KeepAspectRatio, Qt::FastTransformation);
+        btn->setIcon(QIcon(pixmap));
+        btn->setIconSize(QSize(68, 68));
+        connect(btn, &QPushButton::clicked, this, [this, i]{ emit currentFrameChanged(i); });
+        layout->addWidget(btn);
+    }
+
+    ui->addFrame->setEnabled(!maxFramesReached);
+    ui->deleteFrame->setEnabled(!minFramesReached);
+}

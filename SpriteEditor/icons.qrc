@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/">
+        <file>bucket.png</file>
+        <file>draw.png</file>
+        <file>erase.png</file>
+        <file>eyedropper.png</file>
+    </qresource>
+</RCC>
